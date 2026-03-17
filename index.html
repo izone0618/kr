@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KR Budget Master</title>
+    
+    <link rel="manifest" href="../manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3594/3594001.png">
+
+    <style>
+        /* (保留之前的 CSS 樣式...) */
+        :root { --primary: #5856d6; --bg: #f2f2f7; --card: #ffffff; --danger: #ff3b30; --warning: #ff9500; }
+        body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); margin: 0; padding: 15px; color: #1c1c1e; padding-top: env(safe-area-inset-top); }
+        .container { max-width: 450px; margin: 0 auto; }
+        .summary-card { background: linear-gradient(135deg, #1d1d1f, #434343); padding: 20px; border-radius: 20px; color: white; margin-bottom: 20px; }
+        .balance-val { font-size: 2.2em; font-weight: 800; }
+        .input-card { background: var(--card); padding: 15px; border-radius: 18px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        input, select, .btn { width: 100%; padding: 14px; margin: 6px 0; border-radius: 12px; border: 1px solid #e5e5e5; font-size: 16px; box-sizing: border-box; }
+        .add-btn { background: var(--primary); color: white; border: none; font-weight: 700; }
+        .export-btn { background: #34c759; color: white; border: none; font-weight: 600; margin-top: 10px; }
+        .history-item { background: var(--card); padding: 15px; border-radius: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .price-hkd { font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="summary-card">
+        <div style="font-size: 0.85em; opacity: 0.8;">🇰🇷 韓國行程 Shopping 餘額</div>
+        <div class="balance-val" id="remain-hkd">$2,500</div>
+        <div style="margin-top: 10px; font-size: 0.9em;">≈ ₩<span id="remain-won">437,500</span></div>
+    </div>
+
+    <div id="alert-msg" style="background:#fff; padding:12px; border-radius:12px; margin-bottom:20px; font-weight:bold; border-left:5px solid var(--warning);">💡 加油！仲有錢掃貨！</div>
+
+    <div class="input-card">
+        <input type="text" id="desc" placeholder="買咗乜？">
+        <input type="number" id="amount" placeholder="金額 (預設 HKD)">
+        <select id="cat">
+            <option value="🛍️ Shopping">🛍️ Shopping</option>
+            <option value="🍴 食飯">🍴 食飯</option>
+            <option value="🚕 交通">🚕 交通</option>
+        </select>
+        <button class="btn add-btn" onclick="addItem()">入帳 💸</button>
+        <button class="btn export-btn" onclick="exportToExcel()">匯出 Excel 📊</button>
+    </div>
+    <div id="history"></div>
+</div>
+
+<script>
+    // (保留之前的 JS 功能: addItem, updateUI, exportToExcel...)
+    let budget = 2500;
+    let rate = 175; 
+    let records = JSON.parse(localStorage.getItem('kr_trip_v3')) || [];
+
+    function updateUI() {
+        let spent = records.reduce((s, r) => s + parseFloat(r.hkd), 0);
+        let remain = budget - spent;
+        document.getElementById('remain-hkd').innerText = `$${Math.round(remain).toLocaleString()}`;
+        document.getElementById('remain-won').innerText = Math.round(remain * rate).toLocaleString();
+        
+        const h = document.getElementById('history');
+        h.innerHTML = '';
+        records.slice().reverse().forEach(r => {
+            h.innerHTML += `<div class="history-item"><div><strong>${r.desc}</strong><br><small>${r.cat}</small></div><div style="text-align:right"><span class="price-hkd">$${Math.round(r.hkd)}</span></div></div>`;
+        });
+        localStorage.setItem('kr_trip_v3', JSON.stringify(records));
+    }
+
+    function addItem() {
+        let desc = document.getElementById('desc').value || '無名支出';
+        let val = parseFloat(document.getElementById('amount').value);
+        if (!val) return;
+        records.push({ desc, hkd: val, won: val * rate, cat: document.getElementById('cat').value });
+        document.getElementById('desc').value = ''; document.getElementById('amount').value = '';
+        updateUI();
+    }
+
+    function exportToExcel() {
+        let csvContent = "\uFEFF項目,類別,金額(HKD)\n";
+        records.forEach(r => csvContent += `${r.desc},${r.cat},${Math.round(r.hkd)}\n`);
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url; link.download = "Korea_Expenses.csv"; link.click();
+    }
+
+    // 註冊 Service Worker (讓網頁可以離線運行)
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js').catch(err => console.log('SW fail', err));
+        });
+    }
+
+    updateUI();
+</script>
+</body>
+</html>

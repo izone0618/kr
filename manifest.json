@@ -1,0 +1,15 @@
+{
+  "name": "韓國快閃記帳",
+  "short_name": "KR Pay",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#5856d6",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3594/3594001.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
