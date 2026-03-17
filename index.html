@@ -4,95 +4,142 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>KR Budget Master</title>
-    
-    <link rel="manifest" href="../manifest.json">
+    <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3594/3594001.png">
-
     <style>
-        /* (保留之前的 CSS 樣式...) */
-        :root { --primary: #5856d6; --bg: #f2f2f7; --card: #ffffff; --danger: #ff3b30; --warning: #ff9500; }
+        :root { --primary: #5856d6; --bg: #f2f2f7; --card: #ffffff; --danger: #ff3b30; --warning: #ff9500; --success: #34c759; }
         body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); margin: 0; padding: 15px; color: #1c1c1e; padding-top: env(safe-area-inset-top); }
         .container { max-width: 450px; margin: 0 auto; }
-        .summary-card { background: linear-gradient(135deg, #1d1d1f, #434343); padding: 20px; border-radius: 20px; color: white; margin-bottom: 20px; }
-        .balance-val { font-size: 2.2em; font-weight: 800; }
+        
+        .summary-card { background: linear-gradient(135deg, #1d1d1f, #434343); padding: 18px; border-radius: 20px; color: white; margin-bottom: 15px; box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+        .budget-row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 0.9em; }
+        .budget-val { font-weight: 700; color: #fff; }
+        .remain-low { color: var(--danger) !important; }
+
+        #alert-msg { background: #fff; padding: 12px; border-radius: 12px; margin-bottom: 15px; font-weight: bold; font-size: 0.85em; border-left: 5px solid var(--primary); }
+
         .input-card { background: var(--card); padding: 15px; border-radius: 18px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
         input, select, .btn { width: 100%; padding: 14px; margin: 6px 0; border-radius: 12px; border: 1px solid #e5e5e5; font-size: 16px; box-sizing: border-box; }
-        .add-btn { background: var(--primary); color: white; border: none; font-weight: 700; }
-        .export-btn { background: #34c759; color: white; border: none; font-weight: 600; margin-top: 10px; }
+        .add-btn { background: var(--primary); color: white; border: none; font-weight: 700; cursor: pointer; }
+        .export-btn { background: var(--success); color: white; border: none; font-weight: 600; margin-top: 5px; cursor: pointer; }
+
         .history-item { background: var(--card); padding: 15px; border-radius: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-        .price-hkd { font-weight: 700; }
+        .item-info strong { display: block; font-size: 1em; }
+        .item-info small { color: #8e8e93; font-size: 0.8em; }
+        .price-tag { text-align: right; display: flex; align-items: center; gap: 12px; }
+        .price-amt { font-weight: 700; }
+        .del-btn { background: #ffeeee; color: var(--danger); border: none; padding: 6px 10px; border-radius: 8px; font-size: 0.75em; cursor: pointer; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <div class="summary-card">
-        <div style="font-size: 0.85em; opacity: 0.8;">🇰🇷 韓國行程 Shopping 餘額</div>
-        <div class="balance-val" id="remain-hkd">$2,500</div>
-        <div style="margin-top: 10px; font-size: 0.9em;">≈ ₩<span id="remain-won">437,500</span></div>
+        <div style="font-weight: 800; margin-bottom: 12px; border-bottom: 1px solid #444; padding-bottom: 8px;">📊 預算餘額 (HKD)</div>
+        <div class="budget-row"><span>🛍️ Shopping (剩)</span> <span id="rem-shop" class="budget-val">$2,500</span></div>
+        <div class="budget-row"><span>🍴 Dining (剩)</span> <span id="rem-food" class="budget-val">$900</span></div>
+        <div class="budget-row"><span>🚕 交通 (剩)</span> <span id="rem-tran" class="budget-val">$400</span></div>
     </div>
 
-    <div id="alert-msg" style="background:#fff; padding:12px; border-radius:12px; margin-bottom:20px; font-weight:bold; border-left:5px solid var(--warning);">💡 加油！仲有錢掃貨！</div>
+    <div id="alert-msg">💡 準備好去首爾快閃未？入帳就自動扣錢！</div>
 
     <div class="input-card">
-        <input type="text" id="desc" placeholder="買咗乜？">
-        <input type="number" id="amount" placeholder="金額 (預設 HKD)">
+        <input type="text" id="desc" placeholder="買左咩？食左咩？">
+        <input type="number" id="amount" placeholder="金額 (HKD)">
         <select id="cat">
-            <option value="🛍️ Shopping">🛍️ Shopping</option>
-            <option value="🍴 食飯">🍴 食飯</option>
-            <option value="🚕 交通">🚕 交通</option>
+            <option value="Shopping">🛍️ Shopping</option>
+            <option value="Dining">🍴 Dining</option>
+            <option value="Transport">🚕 交通</option>
+            <option value="Others">🎸 其他</option>
         </select>
-        <button class="btn add-btn" onclick="addItem()">入帳 💸</button>
+        <button class="btn add-btn" onclick="addItem()">記低佢 💸</button>
         <button class="btn export-btn" onclick="exportToExcel()">匯出 Excel 📊</button>
     </div>
+
     <div id="history"></div>
 </div>
 
 <script>
-    // (保留之前的 JS 功能: addItem, updateUI, exportToExcel...)
-    let budget = 2500;
-    let rate = 175; 
-    let records = JSON.parse(localStorage.getItem('kr_trip_v3')) || [];
+    const budgets = { Shopping: 2500, Dining: 900, Transport: 400, Others: 99999 };
+    let records = JSON.parse(localStorage.getItem('kr_trip_final')) || [];
 
     function updateUI() {
-        let spent = records.reduce((s, r) => s + parseFloat(r.hkd), 0);
-        let remain = budget - spent;
-        document.getElementById('remain-hkd').innerText = `$${Math.round(remain).toLocaleString()}`;
-        document.getElementById('remain-won').innerText = Math.round(remain * rate).toLocaleString();
+        // 計算各類別已花費
+        const spent = { Shopping: 0, Dining: 0, Transport: 0, Others: 0 };
+        records.forEach(r => { if(spent[r.cat] !== undefined) spent[r.cat] += r.hkd; });
+
+        // 更新頂部數字
+        const cats = ['Shopping', 'Dining', 'Transport'];
+        const ids = { Shopping: 'rem-shop', Dining: 'rem-food', Transport: 'rem-tran' };
         
-        const h = document.getElementById('history');
-        h.innerHTML = '';
-        records.slice().reverse().forEach(r => {
-            h.innerHTML += `<div class="history-item"><div><strong>${r.desc}</strong><br><small>${r.cat}</small></div><div style="text-align:right"><span class="price-hkd">$${Math.round(r.hkd)}</span></div></div>`;
+        cats.forEach(c => {
+            const rem = budgets[c] - spent[c];
+            const el = document.getElementById(ids[c]);
+            el.innerText = `$${Math.round(rem).toLocaleString()}`;
+            el.classList.toggle('remain-low', rem < 100);
         });
-        localStorage.setItem('kr_trip_v3', JSON.stringify(records));
+
+        // 提醒語
+        let totalRemain = (2500+900+400) - (spent.Shopping + spent.Dining + spent.Transport);
+        let msg = totalRemain < 500 ? "⚠️ 喂！就快乾塘喇，收手啦！" : "💡 仲有錢！見到靚嘢即管掃！";
+        document.getElementById('alert-msg').innerText = msg;
+
+        // 歷史列表
+        const h = document.getElementById('history');
+        h.innerHTML = '<h3 style="margin: 10px 5px;">消費紀錄</h3>';
+        records.slice().reverse().forEach((r, idx) => {
+            // 注意：因為 reverse 了，index 要重新計算
+            const actualIdx = records.length - 1 - idx;
+            h.innerHTML += `
+                <div class="history-item">
+                    <div class="item-info">
+                        <strong>${r.desc}</strong>
+                        <small>${r.cat} | ${r.time}</small>
+                    </div>
+                    <div class="price-tag">
+                        <span class="price-amt">$${Math.round(r.hkd)}</span>
+                        <button class="del-btn" onclick="deleteItem(${actualIdx})">刪除</button>
+                    </div>
+                </div>`;
+        });
+        localStorage.setItem('kr_trip_final', JSON.stringify(records));
     }
 
     function addItem() {
         let desc = document.getElementById('desc').value || '無名支出';
         let val = parseFloat(document.getElementById('amount').value);
-        if (!val) return;
-        records.push({ desc, hkd: val, won: val * rate, cat: document.getElementById('cat').value });
-        document.getElementById('desc').value = ''; document.getElementById('amount').value = '';
+        let cat = document.getElementById('cat').value;
+        if (!val) return alert('入返錢先！');
+
+        let time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        records.push({ desc, hkd: val, cat, time });
+        
+        document.getElementById('desc').value = '';
+        document.getElementById('amount').value = '';
         updateUI();
     }
 
+    function deleteItem(index) {
+        if(confirm('真係要刪除呢筆紀錄？')) {
+            records.splice(index, 1);
+            updateUI();
+        }
+    }
+
     function exportToExcel() {
-        let csvContent = "\uFEFF項目,類別,金額(HKD)\n";
-        records.forEach(r => csvContent += `${r.desc},${r.cat},${Math.round(r.hkd)}\n`);
+        if (records.length === 0) return alert('無紀錄點匯出呀？');
+        let csvContent = "\uFEFF項目,類別,金額(HKD),時間\n";
+        records.forEach(r => csvContent += `${r.desc},${r.cat},${r.hkd},${r.time}\n`);
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
-        link.href = url; link.download = "Korea_Expenses.csv"; link.click();
+        link.href = url; link.download = "Korea_Expenses_Final.csv"; link.click();
     }
 
-    // 註冊 Service Worker (讓網頁可以離線運行)
     if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('sw.js').catch(err => console.log('SW fail', err));
-        });
+        navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
     updateUI();
